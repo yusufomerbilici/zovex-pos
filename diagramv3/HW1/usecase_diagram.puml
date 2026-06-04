@@ -1,0 +1,82 @@
+@startuml Zovex POS - Use Case Diagram
+!theme plain
+skinparam dpi 150
+skinparam defaultFontSize 16
+skinparam defaultFontName "Helvetica"
+skinparam ArrowFontSize 14
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam BackgroundColor white
+skinparam ActorBackgroundColor #FAFAFA
+skinparam UsecaseBackgroundColor #F5F5F5
+skinparam UsecaseBorderColor #404040
+skinparam ActorBorderColor #404040
+
+left to right direction
+
+title Zovex POS — Use Case Diagram
+
+actor "Müdür\n(Admin)" as Admin
+actor "Garson\n(Waiter)" as Waiter
+actor "Mutfak\n(Kitchen)" as Chef
+actor "Müşteri\n(Customer)" as Customer
+
+rectangle "Zovex POS Sistemi" {
+  usecase "Giriş Yap" as UC1
+  usecase "Ürün Yönetimi\n(Ekle/Düzenle/Sil)" as UC2
+  usecase "Personel Yönetimi\n(Ekle/Sil)" as UC3
+  usecase "Dashboard & Raporları Görüntüle" as UC4
+  usecase "Şifre Değiştir" as UC5
+  usecase "QR Menü Görüntüle" as UC6
+
+  usecase "Masa Seç" as UC7
+  usecase "Sipariş Al" as UC8
+  usecase "Siparişe Not Ekle" as UC9
+  usecase "Mutfağa Gönder" as UC10
+  usecase "Adisyon Görüntüle" as UC11
+  usecase "Kısmi/Tam Ödeme Al" as UC12
+  usecase "Fiş Yazdır" as UC13
+
+  usecase "Bekleyen Siparişleri Gör" as UC14
+  usecase "Kısmi Hazır Bildir" as UC15
+  usecase "Siparişi Hazır İşaretle" as UC16
+
+  usecase "Menüyü Görüntüle\n(Resimli/Açıklamalı)" as UC17
+}
+
+' Admin
+Admin --> UC1
+Admin --> UC2
+Admin --> UC3
+Admin --> UC4
+Admin --> UC5
+Admin --> UC6
+
+' Waiter
+Waiter --> UC1
+Waiter --> UC5
+Waiter --> UC7
+Waiter --> UC8
+Waiter --> UC9
+Waiter --> UC10
+Waiter --> UC11
+Waiter --> UC12
+Waiter --> UC13
+
+' Chef
+Chef --> UC1
+Chef --> UC5
+Chef --> UC14
+Chef --> UC15
+Chef --> UC16
+
+' Customer
+Customer --> UC17
+
+' Relations
+UC8 ..> UC9 : <<extend>>
+UC8 ..> UC10 : <<include>>
+UC12 ..> UC11 : <<include>>
+UC17 <.. UC6 : <<extend>>\n(QR ile)
+
+@enduml

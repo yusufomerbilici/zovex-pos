@@ -1,0 +1,53 @@
+# macOS
+.DS_Store
+**/.DS_Store
+
+# Node.js
+node_modules/
+**/node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.npm
+
+# Environment dosyaları (hassas bilgi)
+.env
+.env.local
+.env.production
+**/.env
+!.env.example
+
+# Next.js build çıktıları
+.next/
+**/.next/
+out/
+dist/
+build/
+
+# IDE / Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+logs/
+
+# Coverage
+coverage/
+.nyc_output/
+
+# OS
+Thumbs.db
+
+# Eski diyagramlar (sadece diagramv3/ tutuyoruz)
+diagrams/
+
+# Eski zip'ler / yedekler (varsa)
+*.zip
+submission*/
+
+# PlantUML — opsiyonel: jar boyutu büyük ama render için lazım, tutuyoruz
+# diagramv3/plantuml.jar  ← commented out, jar kalsın

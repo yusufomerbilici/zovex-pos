@@ -1,0 +1,126 @@
+@startuml Zovex POS - Object Diagram
+!theme plain
+skinparam dpi 150
+skinparam defaultFontSize 14
+skinparam defaultFontName "Helvetica"
+skinparam ObjectFontSize 15
+skinparam ObjectFontStyle bold
+skinparam ObjectAttributeFontSize 13
+skinparam ObjectBackgroundColor #FAFAFA
+skinparam ObjectBorderColor #404040
+skinparam ArrowFontSize 12
+skinparam shadowing false
+skinparam BackgroundColor white
+
+title Zovex POS — Object Diagram\n(03.06.2026 — Bir Anlık Sistem Durumu)
+
+object "zovex : Company" as Comp {
+  id = 1
+  name = "Zovex Restorant"
+}
+
+object "admin : Admin" as Admin {
+  id = 1
+  username = "admin"
+  role = "admin"
+  companyId = 1
+}
+
+object "garson : Waiter" as Garson {
+  id = 2
+  username = "garson"
+  role = "waiter"
+  companyId = 1
+}
+
+object "mutfak : Chef" as Mutfak {
+  id = 3
+  username = "kitchen"
+  role = "kitchen"
+  companyId = 1
+}
+
+object "adana : Product" as P1 {
+  id = 1
+  name = "Adana Kebap"
+  price = 150.00
+  category = "Ana Yemek"
+}
+
+object "ayran : Product" as P2 {
+  id = 12
+  name = "Ayran"
+  price = 35.00
+  category = "İçecek"
+}
+
+object "salata : Product" as P3 {
+  id = 18
+  name = "Çoban Salatası"
+  price = 70.00
+  category = "Salata"
+}
+
+object "siparis51 : Order" as O1 {
+  id = 51
+  tableNo = "Masa 3"
+  status = "pending"
+  totalAmount = 440.00
+  paidAmount = 0.00
+  createdAt = 2026-04-24 12:30
+}
+
+object "item1 : OrderItem" as I1 {
+  orderId = 51
+  productId = 1
+  quantity = 2
+  note = ""
+}
+
+object "item2 : OrderItem" as I2 {
+  orderId = 51
+  productId = 12
+  quantity = 2
+  note = ""
+}
+
+object "item3 : OrderItem" as I3 {
+  orderId = 51
+  productId = 18
+  quantity = 1
+  note = "Az soğanlı"
+}
+
+object "siparis55 : Order" as O2 {
+  id = 55
+  tableNo = "Masa 5"
+  status = "ready"
+  totalAmount = 475.00
+  paidAmount = 200.00
+  createdAt = 2026-04-24 13:15
+}
+
+' Ilişkiler
+Comp -- Admin
+Comp -- Garson
+Comp -- Mutfak
+Comp -- P1
+Comp -- P2
+Comp -- P3
+Comp -- O1
+Comp -- O2
+
+O1 *-- I1
+O1 *-- I2
+O1 *-- I3
+I1 --> P1
+I2 --> P2
+I3 --> P3
+
+Garson ..> O1 : "oluşturdu"
+Garson ..> O2 : "oluşturdu"
+
+note bottom of O1 : <b>Açık masa</b>\n(borcu var: 440 ₺)
+note bottom of O2 : <b>Servis bekliyor</b>\n(kısmi ödeme: 200/475)
+
+@enduml

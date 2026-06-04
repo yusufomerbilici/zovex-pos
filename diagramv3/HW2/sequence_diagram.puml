@@ -1,0 +1,95 @@
+@startuml Zovex POS - Sequence Diagram (Order → Kitchen → Payment)
+!theme plain
+skinparam dpi 150
+skinparam defaultFontSize 14
+skinparam defaultFontName "Helvetica"
+skinparam SequenceMessageAlignment center
+skinparam ArrowFontSize 13
+skinparam ParticipantFontSize 16
+skinparam ParticipantFontStyle bold
+skinparam shadowing false
+skinparam BackgroundColor white
+skinparam SequenceParticipantBackgroundColor #FAFAFA
+skinparam SequenceParticipantBorderColor #404040
+skinparam SequenceLifeLineBorderColor #808080
+skinparam SequenceGroupBackgroundColor #F0F0F0
+
+title Zovex POS — Sequence Diagram\nSipariş → Mutfak → Servis → Ödeme
+
+actor "Garson" as W
+participant "Waiter UI\n(/waiter)" as WUI
+participant "Auth API\n/api/auth" as Auth
+participant "Order API\n/api/orders" as Order
+participant "PostgreSQL" as DB
+participant "Socket.io" as S
+participant "Kitchen UI\n(/kitchen)" as KUI
+actor "Mutfak" as C
+
+== 1) Giriş ==
+W -> WUI : Kullanıcı adı + şifre
+WUI -> Auth : POST /login
+Auth -> DB : SELECT users WHERE username
+DB --> Auth : user row
+Auth -> Auth : bcrypt.compare()
+Auth --> WUI : { token, role: waiter }
+WUI -> WUI : localStorage.setItem
+note right of WUI : router.replace('/waiter')
+
+== 2) Sipariş Oluşturma ==
+W -> WUI : Masa seç + ürün ekle
+W -> WUI : "Mutfağa Gönder"
+WUI -> Order : POST /api/orders\n{ table_no, items[] }
+Order -> DB : INSERT orders (status='pending')
+Order -> DB : INSERT order_items
+Order -> DB : UPDATE orders SET total_amount
+Order -> S : emit 'new_order'
+S --> KUI : 'new_order'
+KUI -> KUI : playOrderSound() 🔔
+Order --> WUI : { message, order }
+
+== 3) Mutfak — Kısmi/Tam Hazır ==
+C -> KUI : F5 — siparişleri yükle
+KUI -> Order : GET /api/orders/kitchen
+Order -> DB : SELECT pending orders + items
+Order --> KUI : pending list
+
+opt Kısmi Hazır
+  C -> KUI : "1 Gönder" butonu
+  KUI -> Order : POST /api/orders/:id/partial
+  Order -> S : emit 'partial_ready'
+  S --> WUI : 'partial_ready' 🔔
+end
+
+C -> KUI : "Siparişi Garsona Gönder"
+KUI -> Order : PUT /api/orders/:id/ready
+Order -> DB : UPDATE orders SET status='ready'
+Order -> S : emit 'order_ready'
+S --> WUI : 'order_ready' 🔔
+
+== 4) Adisyon & Ödeme ==
+W -> WUI : "Adisyon & Ödeme Al"
+WUI -> Order : GET /api/orders/table/:no
+Order -> DB : SELECT açık siparişler\n+ SUM(paid_amount)
+Order --> WUI : { total, paid, remaining, items }
+
+W -> WUI : Tutar + Yöntem (Kart/Nakit)
+WUI -> Order : POST /api/orders/table/:no/pay
+Order -> DB : UPDATE paid_amount\n(borç dağıt)
+
+alt Kalan = 0
+  Order -> DB : UPDATE orders SET status='closed'
+  Order -> S : emit 'table_closed'
+  S --> WUI : 'table_closed'
+  WUI -> WUI : setCart([])\nfetchActiveTables()
+  WUI -> W : "Hesap Kapatıldı ✅"
+else Kalan > 0
+  Order --> WUI : { remaining }
+  WUI -> W : "Kalan Borç: X ₺"
+end
+
+opt Fiş Yazdır
+  W -> WUI : "Fiş Yazdır"
+  WUI -> WUI : window.print()
+end
+
+@enduml

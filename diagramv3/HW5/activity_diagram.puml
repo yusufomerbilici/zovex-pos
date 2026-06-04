@@ -1,0 +1,129 @@
+@startuml Zovex POS - Activity Diagram (End-to-End Flow)
+!theme plain
+skinparam dpi 150
+skinparam defaultFontSize 14
+skinparam defaultFontName "Helvetica"
+skinparam ActivityFontSize 14
+skinparam ActivityFontStyle bold
+skinparam SwimlaneFontSize 16
+skinparam SwimlaneFontStyle bold
+skinparam ArrowFontSize 12
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam BackgroundColor white
+skinparam ActivityBackgroundColor #FAFAFA
+skinparam ActivityBorderColor #404040
+skinparam ActivityDiamondBackgroundColor #F0F0F0
+
+title Zovex POS — Activity Diagram\n(Müşteri → Garson → Mutfak End-to-End)
+
+|#FFFFFF|Müşteri|
+start
+:Restorana gelir;
+:Masaya oturur;
+:QR kodu okutur (opsiyonel);
+note right
+  /menu?company=1
+  resimli + açıklamalı
+  dijital menü
+end note
+:Sipariş verir (sözlü);
+
+|#F8F8F8|Garson|
+:Garson paneline giriş yapar;
+:Masa seçer (🟢/🔴 göstergeden);
+:Menüden ürün ekler;
+if (Not ekleyecek mi?) then (Evet)
+  :Ürüne not ekler;
+else (Hayır)
+endif
+:Adet ayarlar (+/-);
+:Toplam fiyatı görür;
+:"Mutfağa Gönder";
+
+|#FFFFFF|Sistem|
+:POST /api/orders;
+:DB: orders + order_items INSERT;
+:Socket: emit('new_order');
+
+|#F8F8F8|Mutfak|
+:Mutfak paneli 🔔 ses çalar;
+:Sipariş kartı görünür\n(turuncu border + süre);
+:Ürünleri hazırlamaya başlar;
+if (Bazı ürünler erken bitti mi?) then (Evet)
+  :"1 Gönder" butonu;
+  :emit('partial_ready');
+  note right
+    Garson kısmen
+    teslim alabilir.
+  end note
+else (Hayır)
+endif
+:Tüm ürünleri ✓ işaretler;
+:"Siparişi Garsona Gönder";
+
+|#FFFFFF|Sistem|
+:PUT /api/orders/:id/ready;
+:DB: status='ready';
+:Socket: emit('order_ready');
+
+|#F8F8F8|Garson|
+:🔔 Hazır bildirimi alır;
+:Servis Bekleyenler listesi;
+:Yemeği masaya servis eder;
+:"Teslim Ettim ✅";
+
+|#FFFFFF|Müşteri|
+:Yer ve içer;
+if (Daha sipariş?) then (Evet)
+  |#F8F8F8|Garson|
+  :Yeni sipariş ekler;
+  note right : Döngü:\nMutfağa Gönder
+else (Hayır)
+endif
+:Hesap ister;
+
+|#F8F8F8|Garson|
+:"Adisyon & Ödeme Al";
+
+|#FFFFFF|Sistem|
+:GET /api/orders/table/:no;
+:Toplam, ödenen, kalan;
+
+|#F8F8F8|Garson|
+:Müşteriye toplamı söyler;
+if (Tam ödeme mi?) then (Evet)
+  :Tüm tutarı al;
+else (Kısmi)
+  :Bir kısmını al;
+  note right
+    Modal tekrar açılır,
+    kalan borç gösterilir.
+  end note
+endif
+:Yöntem seç (Kart/Nakit);
+
+|#FFFFFF|Sistem|
+:POST /table/:no/pay;
+:DB: paid_amount UPDATE;
+if (Kalan = 0?) then (Evet)
+  :DB: status='closed';
+  :Socket: emit('table_closed');
+  :Masa 🟢 boş olur;
+else (Hayır)
+  :Tekrar ödeme bekle;
+  detach
+endif
+
+|#F8F8F8|Garson|
+if (Fiş ister mi?) then (Evet)
+  :"Fiş Yazdır";
+else (Hayır)
+endif
+stop
+
+|#FFFFFF|Müşteri|
+:Restorandan ayrılır;
+stop
+
+@enduml

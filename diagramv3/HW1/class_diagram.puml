@@ -1,0 +1,121 @@
+@startuml Zovex POS - Class Diagram (HW1)
+!theme plain
+skinparam dpi 150
+skinparam defaultFontSize 16
+skinparam defaultFontName "Helvetica"
+skinparam ClassAttributeFontSize 14
+skinparam ClassFontSize 18
+skinparam ClassFontStyle bold
+skinparam ArrowFontSize 13
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam BackgroundColor white
+skinparam ClassBackgroundColor #FAFAFA
+skinparam ClassBorderColor #404040
+
+title Zovex POS — Class Diagram (HW1)
+
+abstract class User {
+  - userId: int
+  - username: String
+  - passwordHash: String
+  - role: String
+  - companyId: int
+  + login(password): boolean
+  + logout(): void
+  + changePassword(old, new): boolean
+}
+
+class Admin {
+  + manageProducts(): void
+  + manageStaff(): void
+  + viewReports(): void
+}
+
+class Waiter {
+  + selectTable(no): void
+  + takeOrder(items): Order
+  + sendToKitchen(order): void
+  + viewBill(table): Bill
+  + takePayment(amount, method): Payment
+}
+
+class Chef {
+  + viewPending(): List
+  + sendPartial(item): void
+  + markReady(order): void
+}
+
+class Customer {
+  + viewMenu(companyId): Menu
+}
+
+class Order {
+  - orderId: int
+  - tableNo: String
+  - status: OrderStatus
+  - totalAmount: float
+  - paidAmount: float
+  - createdAt: Date
+  + addItem(item): void
+  + calculateTotal(): float
+  + registerPayment(p): boolean
+  + getRemaining(): float
+}
+
+class OrderItem {
+  - quantity: int
+  - note: String
+  + getSubtotal(): float
+}
+
+class Product {
+  - productId: int
+  - name: String
+  - price: float
+  - category: String
+  - description: String
+  - imageUrl: String
+}
+
+class Table {
+  - tableNo: String
+  - status: TableStatus
+}
+
+class Payment {
+  - paymentId: int
+  - amount: float
+  - method: PaymentMethod
+  - partial: boolean
+  + process(): boolean
+}
+
+enum OrderStatus {
+  PENDING
+  READY
+  CLOSED
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+}
+
+User <|-- Admin
+User <|-- Waiter
+User <|-- Chef
+
+Order "1" *-- "1..*" OrderItem
+OrderItem "*" --> "1" Product
+Order "*" --> "1" Table
+Order "1" o-- "*" Payment
+Order --> OrderStatus
+Payment --> PaymentMethod
+
+Waiter ..> Order : oluşturur
+Chef ..> Order : hazırlar
+Admin ..> Product : yönetir
+Customer ..> Product : görüntüler
+
+@enduml

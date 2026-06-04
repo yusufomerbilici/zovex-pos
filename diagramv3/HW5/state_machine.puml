@@ -1,0 +1,65 @@
+@startuml Zovex POS - Order State Machine
+!theme plain
+skinparam dpi 150
+skinparam defaultFontSize 16
+skinparam defaultFontName "Helvetica"
+skinparam StateFontSize 18
+skinparam StateFontStyle bold
+skinparam StateAttributeFontSize 14
+skinparam ArrowFontSize 13
+skinparam shadowing false
+skinparam roundCorner 12
+skinparam BackgroundColor white
+skinparam StateBackgroundColor #FAFAFA
+skinparam StateBorderColor #404040
+
+title Zovex POS — Order State Machine Diagram
+
+[*] --> Pending : Garson siparişi gönderir\n(POST /api/orders)
+
+state Pending {
+  [*] --> WaitingInKitchen
+  WaitingInKitchen --> WaitingInKitchen : POST /:id/partial\nemit partial_ready
+  WaitingInKitchen : entry / emit('new_order')
+  WaitingInKitchen : do / mutfakta görünür
+}
+
+Pending --> Ready : PUT /:id/ready\nemit order_ready\n(tüm ürünler hazır)
+
+state Ready {
+  [*] --> WaitingForService
+  WaitingForService : entry / garson uyarısı 🔔
+  WaitingForService : do / servis bekliyor
+}
+
+Ready --> Closed : POST /table/:no/pay\n(paid_amount >= total_amount)\nemit table_closed
+
+Pending --> Closed : Edge case —\ndirekt ödeme (acil çıkış)
+
+state Closed {
+  Closed : status = "closed"
+  Closed : final state
+  Closed : raporda görünür
+}
+
+Closed --> [*]
+
+note right of Pending
+  <b>status = 'pending'</b>
+  Mutfak ekranında turuncu border ile gösterilir.
+  Yaş > 15 dk → kırmızı uyarı
+end note
+
+note right of Ready
+  <b>status = 'ready'</b>
+  Mutfak ekranından kaybolur.
+  Garson "Servis Bekleyenler" listesinde görür.
+end note
+
+note right of Closed
+  <b>status = 'closed'</b>
+  Geçmiş siparişler tablosuna düşer.
+  Dashboard ciroya yansır.
+end note
+
+@enduml

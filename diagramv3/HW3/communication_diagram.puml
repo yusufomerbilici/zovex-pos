@@ -1,0 +1,64 @@
+@startuml Zovex POS - Communication Diagram
+!theme plain
+skinparam dpi 150
+skinparam defaultFontSize 14
+skinparam defaultFontName "Helvetica"
+skinparam ObjectFontSize 16
+skinparam ObjectFontStyle bold
+skinparam ObjectBackgroundColor #FAFAFA
+skinparam ObjectBorderColor #404040
+skinparam ArrowFontSize 13
+skinparam shadowing false
+skinparam BackgroundColor white
+
+title Zovex POS — Communication Diagram\n(Sipariş Akışı: Garson → Mutfak → Ödeme)
+
+object ":Waiter" as W
+object ":WaiterPage\n(UI)" as WUI
+object ":AuthController" as AC
+object ":OrderController" as OC
+object "ordersTable\n:Database" as DB
+object ":SocketServer" as S
+object ":KitchenPage\n(UI)" as KUI
+object ":Chef" as Chef
+
+' --- Login ---
+W --> WUI : 1: login(username, password)
+WUI --> AC : 2: POST /api/auth/login
+AC --> DB : 3: SELECT users
+DB --> AC : 4: row
+AC --> WUI : 5: { token, role }
+
+' --- Create Order ---
+W --> WUI : 6: addToCart(product)
+W --> WUI : 7: submitOrder()
+WUI --> OC : 8: POST /api/orders
+OC --> DB : 9: INSERT orders + items
+DB --> OC : 10: orderId
+OC --> S : 11: emit('new_order')
+S --> KUI : 12: 'new_order'
+KUI --> Chef : 13: playSound() + render
+
+' --- Mark Ready ---
+Chef --> KUI : 14: markAsReady(orderId)
+KUI --> OC : 15: PUT /:id/ready
+OC --> DB : 16: UPDATE status='ready'
+OC --> S : 17: emit('order_ready')
+S --> WUI : 18: 'order_ready'
+
+' --- Payment ---
+W --> WUI : 19: openPaymentModal()
+WUI --> OC : 20: GET /table/:no
+OC --> DB : 21: SELECT açık siparişler
+DB --> OC : 22: bill data
+OC --> WUI : 23: { total, paid, remaining }
+
+W --> WUI : 24: handlePayment(amount)
+WUI --> OC : 25: POST /table/:no/pay
+OC --> DB : 26: UPDATE paid_amount
+OC --> DB : 27: UPDATE status='closed'\n(borç=0 ise)
+OC --> S : 28: emit('table_closed')
+S --> WUI : 29: 'table_closed'
+WUI --> W : 30: alert("Hesap Kapatıldı ✅")
+
+@enduml

@@ -1,0 +1,99 @@
+@startuml Zovex POS - Component Diagram
+!theme plain
+skinparam dpi 150
+skinparam defaultFontSize 14
+skinparam defaultFontName "Helvetica"
+skinparam ComponentFontSize 14
+skinparam ComponentFontStyle bold
+skinparam ComponentBackgroundColor #FAFAFA
+skinparam ComponentBorderColor #404040
+skinparam PackageFontSize 18
+skinparam PackageFontStyle bold
+skinparam PackageBackgroundColor #F0F0F0
+skinparam DatabaseBackgroundColor #FAFAFA
+skinparam ArrowFontSize 12
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam BackgroundColor white
+
+title Zovex POS — Component Diagram
+
+package "Frontend — Next.js 16 (Browser)" as FE {
+  [LoginPage\n/login] as Login
+  [AdminPage\n/admin] as Admin
+  [WaiterPage\n/waiter] as Waiter
+  [KitchenPage\n/kitchen] as Kitchen
+  [CustomerMenuPage\n/menu?company] as Menu
+  [Axios HTTP\nClient] as Axios
+  [socket.io-client] as SocketC
+}
+
+package "Backend — Node.js + Express" as BE {
+  [authRoutes\n/api/auth] as ARoutes
+  [productRoutes\n/api/products] as PRoutes
+  [orderRoutes\n/api/orders] as ORoutes
+  [publicRoutes\n/api/public] as PubRoutes
+
+  [verifyToken\nmiddleware (JWT)] as Mw
+
+  [AuthController] as AC
+  [ProductController] as PC
+  [OrderController] as OC
+  [PublicController] as PubC
+
+  [Socket.io Server] as SocketS
+}
+
+package "Persistence" {
+  database "PostgreSQL\n(companies, users,\nproducts, orders,\norder_items)" as DB
+}
+
+package "External" {
+  cloud "QuickChart QR API\n(quickchart.io/qr)" as QR
+}
+
+' Frontend → Axios
+Login --> Axios
+Admin --> Axios
+Waiter --> Axios
+Kitchen --> Axios
+Menu --> Axios
+
+' Frontend → Socket
+Waiter --> SocketC
+Kitchen --> SocketC
+Admin --> SocketC
+
+' Axios → Backend Routes (HTTPS/JSON)
+Axios --> ARoutes : HTTP\nJSON
+Axios --> PRoutes : HTTP\nJSON
+Axios --> ORoutes : HTTP\nJSON
+Axios --> PubRoutes : HTTP\nJSON
+
+' Socket → Server
+SocketC <--> SocketS : WebSocket\n(new_order, order_ready,\npartial_ready, table_closed)
+
+' Routes → Middleware → Controllers
+ARoutes --> Mw : (login hariç)
+PRoutes --> Mw
+ORoutes --> Mw
+
+Mw --> AC
+Mw --> PC
+Mw --> OC
+PubRoutes --> PubC : (public — no auth)
+
+' Controllers → DB
+AC --> DB : SQL
+PC --> DB : SQL
+OC --> DB : SQL
+PubC --> DB : SQL
+
+' Controllers → Socket
+OC --> SocketS : emit events
+
+' QR menü için (admin & garson panellerinden gösterilir)
+Admin --> QR : QR resmi
+Waiter --> QR : QR resmi
+
+@enduml

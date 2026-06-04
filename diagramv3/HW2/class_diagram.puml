@@ -1,0 +1,207 @@
+@startuml Zovex POS - Detailed Class Diagram (HW2)
+!theme plain
+skinparam dpi 150
+skinparam defaultFontSize 14
+skinparam defaultFontName "Helvetica"
+skinparam ClassAttributeFontSize 12
+skinparam ClassFontSize 16
+skinparam ClassFontStyle bold
+skinparam PackageFontSize 18
+skinparam PackageFontStyle bold
+skinparam ArrowFontSize 12
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam BackgroundColor white
+skinparam ClassBackgroundColor #FAFAFA
+skinparam ClassBorderColor #404040
+skinparam PackageBackgroundColor #F0F0F0
+
+title Zovex POS — Detailed Class Diagram (HW2)
+
+package "Backend — Controllers" {
+  class AuthController {
+    + register(req, res)
+    + login(req, res)
+    + addStaff(req, res)
+    + getStaff(req, res)
+    + deleteStaff(req, res)
+    + changePassword(req, res)
+  }
+
+  class ProductController {
+    + getProducts(req, res)
+    + addProduct(req, res)
+    + updateProduct(req, res)
+    + deleteProduct(req, res)
+  }
+
+  class OrderController {
+    + createOrder(req, res)
+    + getKitchenOrders(req, res)
+    + markOrderReady(req, res)
+    + notifyPartial(req, res)
+    + getTableBill(req, res)
+    + takePayment(req, res)
+    + getStats(req, res)
+    + getDailyReport(req, res)
+    + getOrderHistory(req, res)
+    + getActiveTables(req, res)
+  }
+
+  class PublicController {
+    + getMenuByCompany(req, res)
+  }
+}
+
+package "Backend — Middleware & Services" {
+  class VerifyToken {
+    - JWT_SECRET: String
+    + verify(req, res, next)
+  }
+
+  class Database {
+    - pool: Pool
+    + query(sql, params)
+  }
+
+  class SocketIO {
+    + emit(event, data)
+    + on(event, cb)
+  }
+}
+
+package "Domain — Entities" {
+  abstract class User {
+    # id: int
+    # username: String
+    # passwordHash: String
+    # role: String
+    # companyId: int
+    + login(pw): Token
+  }
+
+  class Admin
+  class Waiter
+  class Chef
+
+  class Company {
+    - id: int
+    - name: String
+  }
+
+  class Product {
+    - id: int
+    - companyId: int
+    - name: String
+    - price: decimal
+    - category: String
+    - description: String
+    - imageUrl: String
+  }
+
+  class Order {
+    - id: int
+    - companyId: int
+    - tableNo: String
+    - status: OrderStatus
+    - totalAmount: decimal
+    - paidAmount: decimal
+    - createdAt: timestamp
+    + getRemainingDebt(): decimal
+    + isPaid(): boolean
+  }
+
+  class OrderItem {
+    - id: int
+    - orderId: int
+    - productId: int
+    - quantity: int
+    - notes: jsonb
+    + getSubtotal(): decimal
+  }
+
+  enum OrderStatus {
+    pending
+    ready
+    closed
+  }
+}
+
+package "Frontend — Pages (Next.js)" {
+  class LoginPage {
+    - username, password
+    + handleLogin()
+    + redirectByRole(role)
+  }
+  class AdminPage {
+    - activeTab
+    - products, staff, stats, history, dailyReport
+    + fetchAll()
+    + handleAddProduct() / handleDeleteProduct()
+    + handleAddStaff() / handleDeleteStaff()
+    + handleChangePassword()
+  }
+  class WaiterPage {
+    - cart, tableNo, activeTables, readyOrders
+    + addToCart(p) / removeFromCart(id)
+    + submitOrder() / openPaymentModal()
+    + handlePayment() / printReceipt()
+  }
+  class KitchenPage {
+    - orders, completedItems
+    + fetchKitchenOrders()
+    + sendOneItem(orderId, itemIdx)
+    + markAsReady(orderId)
+    + playOrderSound()
+  }
+  class CustomerMenuPage {
+    - products, activeCategory
+    + fetchMenu(companyId)
+    + scrollToCategory(cat)
+  }
+}
+
+' Inheritance
+User <|-- Admin
+User <|-- Waiter
+User <|-- Chef
+
+' Associations
+Company "1" *-- "*" User
+Company "1" *-- "*" Product
+Company "1" *-- "*" Order
+Order "1" *-- "1..*" OrderItem
+OrderItem "*" --> "1" Product
+Order --> OrderStatus
+
+' Controller → Entity
+AuthController ..> User
+ProductController ..> Product
+OrderController ..> Order
+OrderController ..> OrderItem
+PublicController ..> Product
+PublicController ..> Company
+
+' Middleware & Services
+AuthController ..> Database
+ProductController ..> Database
+OrderController ..> Database
+PublicController ..> Database
+OrderController ..> SocketIO
+VerifyToken ..> AuthController
+VerifyToken ..> ProductController
+VerifyToken ..> OrderController
+
+' Frontend → Backend
+LoginPage ..> AuthController : POST /api/auth/login
+AdminPage ..> ProductController : /api/products
+AdminPage ..> AuthController : /api/auth/staff
+AdminPage ..> OrderController : /api/orders/stats
+WaiterPage ..> OrderController : /api/orders
+WaiterPage ..> ProductController : /api/products
+KitchenPage ..> OrderController : /api/orders/kitchen
+KitchenPage ..> SocketIO : new_order
+WaiterPage ..> SocketIO : order_ready / table_closed
+CustomerMenuPage ..> PublicController : /api/public/menu
+
+@enduml
